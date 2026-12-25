@@ -17,6 +17,7 @@ if (loginForm) {
 
         try {
 
+            // Login user
             const { data, error } =
                 await supabaseClient.auth.signInWithPassword({
                     email: email,
@@ -25,10 +26,35 @@ if (loginForm) {
 
             if (error) throw error;
 
+            const user = data.user;
+
+            // Get user role from Supabase
+            const { data: profile, error: profileError } =
+                await supabaseClient
+                    .from("profiles")
+                    .select("role")
+                    .eq("id", user.id)
+                    .maybeSingle();
+
+            if (profileError) throw profileError;
+
+            if (!profile) {
+                throw new Error("User profile not found.");
+            }
+
             message.style.color = "green";
             message.textContent = "Login successful!";
 
-            window.location.href = "farmer-dashboard.html";
+            // Redirect according to role
+            if (profile.role === "admin") {
+
+                window.location.href = "admin-dashboard.html";
+
+            } else {
+
+                window.location.href = "farmer-dashboard.html";
+
+            }
 
         } catch (error) {
 
