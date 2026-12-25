@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Farmer Dashboard | AnnSetu</title>
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+
+    <header>
+        <h2>🌾 AnnSetu</h2>
+        <div>
+            <span>Welcome, Farmer!</span>
+            <a href="login.html">Logout</a>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <h1>Farmer Dashboard</h1>
+        <p class="subtitle">Manage your crops and procurement requests.</p>
+
+        <section class="cards">
+
+            <div class="card">
+                <h3>🌾 Crop Prices</h3>
+                <p>Check the latest available crop prices.</p>
+                <a href="#prices">View Prices</a>
+            </div>
+
+            <div class="card">
+                <h3>📋 Submit Crop</h3>
+                <p>Submit your crop details for procurement.</p>
+                <a href="submit-crop.html">Submit Now</a>
+            </div>
+
+            <div class="card">
+                <h3>📅 Procurement Schedule</h3>
+                <p>Check your assigned procurement date.</p>
+                <a href="schedule.html">View Schedule</a>
+            </div>
+
+        </section>
+
+        <section id="prices" class="price-section">
+            <h2>Crop Prices</h2>
+            <p class="note">Illustrative demo prices – not live market rates.</p>
+
+            <table>
+                <tr>
+                    <th>Crop</th>
+                    <th>Price per Quintal</th>
+                </tr>
+                <tr>
+                    <td>Wheat</td>
+                    <td>₹2,425</td>
+                </tr>
+                <tr>
+                    <td>Rice</td>
+                    <td>₹2,369</td>
+                </tr>
+                <tr>
+                    <td>Mustard</td>
+                    <td>₹5,950</td>
+                </tr>
+            </table>
+        </section>
+
+        <section class="requests">
+            <h2>My Procurement Requests</h2>
+
+            <table>
+                <tr>
+                    <th>Crop</th>
+                    <th>Quantity</th>
+                    <th>Status</th>
+                </tr>
+                <tr>
+                    <td>Wheat</td>
+                    <td>20 Quintals</td>
+                    <td class="pending">Pending</td>
+                </tr>
+            </table>
+            <p class="note">Sample request shown for demonstration.</p>
+        </section>
+
+    </main>
+
+</body>
+</html>

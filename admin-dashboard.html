@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | AnnSetu</title>
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+
+<header>
+    <h2>🌾 AnnSetu Admin</h2>
+    <a href="#" id="logout">Logout</a>
+</header>
+
+<main class="container">
+
+    <h1>Admin Dashboard</h1>
+    <p class="subtitle">Manage farmer procurement requests.</p>
+
+    <section class="cards">
+
+        <div class="card">
+            <h3>Total Requests</h3>
+            <h2 id="total">0</h2>
+        </div>
+
+        <div class="card">
+            <h3>Pending Requests</h3>
+            <h2 id="pending">0</h2>
+        </div>
+
+        <div class="card">
+            <h3>Approved Requests</h3>
+            <h2 id="approved">0</h2>
+        </div>
+
+    </section>
+
+    <section class="requests">
+
+        <h2>Farmer Crop Requests</h2>
+
+        <p id="message">Checking login...</p>
+
+        <div style="overflow-x:auto;">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Farmer ID</th>
+                        <th>Crop</th>
+                        <th>Quantity</th>
+                        <th>Village</th>
+                        <th>Centre</th>
+                        <th>Selling Date</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="requestTable"></tbody>
+            </table>
+
+        </div>
+
+    </section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+
+<script>
+
+const table = document.getElementById("requestTable");
+const message = document.getElementById("message");
+
+
+// LOAD ADMIN DASHBOARD
+
+async function loadRequests() {
+
+    try {
+
+        message.textContent = "Checking admin account...";
+
+        // 1. Check login session
+
+        const { data: sessionData, error: sessionError } =
+            await supabaseClient.auth.getSession();
+
+        if (sessionError) throw sessionError;
+
+        const session = sessionData.session;
+
+        if (!session) {
+            message.textContent = "Please login first.";
+            return;
+        }
+
+        const user = session.user;
+
+        console.log("Logged-in email:", user.email);
+        console.log("Logged-in ID:", user.id);
+
+
+        // 2. Check admin role
+
+        const { data: profile, error: profileError } =
+            await supabaseClient
+                .from("profiles")
+                .select("role")
+                .eq("id", user.id)
+                .maybeSingle();
+
+        if (profileError) throw profileError;
+
+        if (!profile || profile.role !== "admin") {
+            message.textContent = "Access denied. Please login with your admin account.";
+            return;
+        }
+
+        console.log("Admin verified:", profile.role);
+
+
+        // 3. Fetch all crop requests
+
+        message.textContent = "Loading farmer requests...";
+
+        const { data: requests, error: requestError } =
+            await supabaseClient
+                .from("crop_requests")
+                .select("*")
+                .order("created_at", { ascending: false });
+
+        if (requestError) throw requestError;
+
+        console.log("Requests received:", requests);
+
+        table.innerHTML = "";
+
+
+        // 4. Update dashboard counters
+
+        let pendingCount = 0;
+        let approvedCount = 0;
+
+        requests.forEach(request => {
+
+            if (request.status === "Pending") {
+                pendingCount++;
+            }
+
+            if (request.status === "Approved") {
+                approvedCount++;
+            }
+
+        });
+
+        document.getElementById("total").textContent = requests.length;
+        document.getElementById("pending").textContent = pendingCount;
+        document.getElementById("approved").textContent = approvedCount;
+
+
+        // 5. Display requests
+
+        if (requests.length === 0) {
+            message.textContent = "No farmer requests found.";
+            return;
+        }
+
+        message.textContent = requests.length + " requests loaded successfully.";
+
+        requests.forEach(request => {
+
+            const row = document.createElement("tr");
+
+            const values = [
+                request.farmer_id || "Demo Record",
+                request.crop_name || "-",
+                request.quantity + " Quintals",
+                request.village || "-",
+                request.centre || "-",
+                request.expected_selling_date || "-",
+                request.status || "Pending"
+            ];
+
+            values.forEach(value => {
+
+                const cell = document.createElement("td");
+                cell.textContent = value;
+                row.appendChild(cell);
+
+            });
+
+
+            // Action buttons
+
+            const actionCell = document.createElement("td");
+
+            if (request.status === "Pending") {
+
+                const approveButton = document.createElement("button");
+
+                approveButton.textContent = "Approve";
+
+                approveButton.onclick = function() {
+                    updateStatus(request.id, "Approved");
+                };
+
+
+                const rejectButton = document.createElement("button");
+
+                rejectButton.textContent = "Reject";
+
+                rejectButton.onclick = function() {
+                    updateStatus(request.id, "Rejected");
+                };
+
+                actionCell.appendChild(approveButton);
+                actionCell.appendChild(rejectButton);
+
+            } else {
+
+                actionCell.textContent = request.status;
+
+            }
+
+            row.appendChild(actionCell);
+            table.appendChild(row);
+
+        });
+
+    } catch (error) {
+
+        console.error("Dashboard error:", error);
+
+        message.textContent = "Error: " + error.message;
+
+    }
+
+}
+
+
+// 6. APPROVE OR REJECT REQUEST
+
+async function updateStatus(id, status) {
+
+    try {
+
+        const { error } = await supabaseClient
+            .from("crop_requests")
+            .update({ status: status })
+            .eq("id", id);
+
+        if (error) throw error;
+
+        alert("Request " + status + " successfully!");
+
+        await loadRequests();
+
+    } catch (error) {
+
+        console.error("Update error:", error);
+
+        alert("Could not update request: " + error.message);
+
+    }
+
+}
+
+
+// 7. LOGOUT
+
+document.getElementById("logout").addEventListener("click", async function(event) {
+
+    event.preventDefault();
+
+    await supabaseClient.auth.signOut();
+
+    window.location.href = "login.html";
+
+});
+
+
+// 8. START DASHBOARD
+
+loadRequests();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Submit Crop | AnnSetu</title>
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+
+    <header>
+        <h2>🌾 AnnSetu</h2>
+        <a href="farmer-dashboard.html">Back to Dashboard</a>
+    </header>
+
+    <main class="container">
+
+        <div class="price-section">
+            <h1>Submit Your Crop</h1>
+            <p class="subtitle">Enter your crop details below.</p>
+
+            <form id="cropForm">
+
+                <label>Farmer Name</label>
+                <input type="text" id="farmerName" placeholder="Enter your name" required>
+
+                <label>Crop Name</label>
+                <select id="cropName" required>
+                    <option value="">Select Crop</option>
+                    <option>Wheat</option>
+                    <option>Rice</option>
+                    <option>Mustard</option>
+                    <option>Potato</option>
+                    <option>Maize</option>
+                </select>
+
+                <label>Quantity (in Quintals)</label>
+                <input type="number" id="quantity" min="1" placeholder="Enter quantity" required>
+
+                <label>Village</label>
+                <input type="text" id="village" placeholder="Enter village" required>
+
+                <label>Preferred Procurement Centre</label>
+                <input type="text" id="centre" placeholder="Enter centre name" required>
+
+                <label>Expected Selling Date</label>
+                <input type="date" id="sellingDate" required>
+
+                <button type="submit" id="submitButton">Submit Crop</button>
+
+            </form>
+
+            <p id="message"></p>
+        </div>
+
+    </main>
+
+    <!-- Supabase CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Your Supabase connection -->
+    <script src="js/supabase.js"></script>
+
+    <script>
+        const cropForm = document.getElementById("cropForm");
+        const message = document.getElementById("message");
+        const submitButton = document.getElementById("submitButton");
+
+        cropForm.addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            submitButton.disabled = true;
+            message.style.color = "black";
+            message.textContent = "Submitting your crop details...";
+
+            try {
+
+                // Get logged-in farmer
+                const { data: { user }, error: userError } =
+                    await supabaseClient.auth.getUser();
+
+                if (userError) throw userError;
+
+                if (!user) {
+                    throw new Error("Please login before submitting your crop.");
+                }
+
+                // Collect form details
+                const cropDetails = {
+                    farmer_id: user.id,
+                    crop_name: document.getElementById("cropName").value,
+                    quantity: Number(document.getElementById("quantity").value),
+                    village: document.getElementById("village").value,
+                    centre: document.getElementById("centre").value,
+                    expected_selling_date: document.getElementById("sellingDate").value
+                };
+
+                // Save details in Supabase
+                const { error } = await supabaseClient
+                    .from("crop_requests")
+                    .insert([cropDetails]);
+
+                if (error) throw error;
+
+                message.style.color = "green";
+                message.textContent =
+                    "Your crop details have been submitted successfully!";
+
+                cropForm.reset();
+
+            } catch (error) {
+
+                message.style.color = "red";
+                message.textContent = error.message;
+
+            } finally {
+
+                submitButton.disabled = false;
+
+            }
+        });
+    </script>
+    <script>
+async function checkLogin() {
+    const { data, error } = await supabaseClient.auth.getUser();
+
+    console.log("Logged-in user:", data.user);
+    console.log("Auth error:", error);
+}
+
+checkLogin();
+</script>
+</body>
+</html>
